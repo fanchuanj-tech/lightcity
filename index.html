@@ -1,0 +1,1977 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>点亮城市 · 放置</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;
+    background:#050810;color:#dbe7f5;
+    font-family:system-ui,-apple-system,'Segoe UI',sans-serif;
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+
+  #app{display:flex;flex-direction:column;width:100%;height:100vh;height:100dvh}
+
+  #topbar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;
+    gap:10px;padding:9px 14px;background:#070c14;border-bottom:1px solid #121c29;
+    padding-top:calc(9px + env(safe-area-inset-top))}
+  .power{display:flex;align-items:baseline;gap:7px;min-width:0}
+  .power .label{font-size:11px;color:#5d7392;letter-spacing:2px}
+  .power .value{font-size:24px;font-weight:800;color:#ffc46b;
+    text-shadow:0 0 22px rgba(255,196,107,.45);font-variant-numeric:tabular-nums;
+    white-space:nowrap}
+  .rate{font-size:12px;color:#4dd0e1;font-variant-numeric:tabular-nums;
+    text-shadow:0 0 14px rgba(77,208,225,.35);white-space:nowrap}
+  .batt{display:flex;align-items:center;gap:5px;font-size:13px;font-weight:700;
+    color:#9fe8ff;background:#0c1a26;border:1px solid #1b3348;
+    padding:5px 10px;border-radius:20px;white-space:nowrap}
+  .batt b{color:#d8f4ff;font-size:15px;font-variant-numeric:tabular-nums}
+  #resetBtn{flex:0 0 auto;padding:7px 11px;border-radius:10px;border:1px solid #3a2a1a;
+    background:#1a130a;color:#ffc46b;font-size:12px;font-weight:700;
+    cursor:pointer;white-space:nowrap;-webkit-appearance:none;appearance:none}
+  #resetBtn:active{transform:scale(.95)}
+  #resetBtn:disabled{opacity:.35;border-color:#222;color:#555;background:#111}
+
+  #stage{position:relative;flex:1 1 0;min-height:0;overflow:hidden;
+    display:flex;align-items:center;justify-content:center;background:#050810}
+  #cv{display:block;touch-action:none;cursor:pointer}
+  #hint{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);
+    color:rgba(255,196,107,.85);font-size:12px;letter-spacing:1px;
+    pointer-events:none;animation:hintFade 7s ease forwards;white-space:nowrap}
+  @keyframes hintFade{0%,60%{opacity:1}100%{opacity:0}}
+
+  #tabs{flex:0 0 auto;display:flex;gap:6px;padding:6px 10px 0;background:#070c14}
+  .tab{flex:1;padding:8px;border-radius:9px 9px 0 0;border:1px solid #121c29;
+    border-bottom:none;background:#0a111a;color:#5d7392;font-size:13px;
+    font-weight:700;cursor:pointer;-webkit-appearance:none;appearance:none}
+  .tab.on{background:#0f1824;color:#7defff;border-color:#1d3348}
+
+  #shop{flex:0 0 auto;max-height:38vh;overflow-y:auto;background:#0f1824;
+    border-top:1px solid #1d3348;padding:8px 10px;
+    padding-bottom:calc(8px + env(safe-area-inset-bottom));
+    -webkit-overflow-scrolling:touch}
+  #shop::-webkit-scrollbar{width:5px}
+  #shop::-webkit-scrollbar-thumb{background:#1b2a3d;border-radius:3px}
+
+  .item{display:flex;align-items:center;gap:10px;padding:8px 10px;margin-bottom:6px;
+    background:#0b131f;border:1px solid #16222f;border-radius:11px}
+  .item:last-child{margin-bottom:0}
+
+  .swatch{width:9px;height:30px;border-radius:3px;flex:0 0 auto;
+    box-shadow:0 0 10px currentColor}
+
+  .meta{flex:1;min-width:0}
+  .meta .name{font-size:13px;font-weight:700;color:#c6d8ec;
+    display:flex;align-items:center;gap:6px}
+  .meta .lv{font-size:10px;font-weight:600;color:#5d7392;
+    background:#111c29;padding:1px 6px;border-radius:20px}
+  .meta .inc{font-size:11px;color:#5d7392;margin-top:2px;
+    font-variant-numeric:tabular-nums}
+  .bar-wrap{height:4px;background:#16222f;border-radius:2px;overflow:hidden;
+    margin-top:4px}
+  .bar{height:100%;width:0;background:#38e1ff;border-radius:2px;
+    transition:width .12s linear}
+
+  .buy{flex:0 0 auto;min-width:80px;padding:8px 10px;border-radius:9px;
+    border:1px solid #1d2c3e;background:#0e1826;color:#5d7392;
+    font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;
+    cursor:pointer;transition:.15s;-webkit-appearance:none;appearance:none}
+  .buy.can{border-color:#ffc46b;background:linear-gradient(180deg,#2a2113,#1a1409);
+    color:#ffc46b;box-shadow:0 0 18px rgba(255,196,107,.2)}
+  .buy.can:active{transform:scale(.95)}
+
+  #metaShop{flex:0 0 auto;max-height:38vh;overflow-y:auto;background:#0f1824;
+    border-top:1px solid #1d3348;padding:8px 10px;
+    padding-bottom:calc(8px + env(safe-area-inset-bottom));
+    -webkit-overflow-scrolling:touch}
+  #metaShop.hidden{display:none}
+  #metaShop::-webkit-scrollbar{width:5px}
+  #metaShop::-webkit-scrollbar-thumb{background:#1b2a3d;border-radius:3px}
+  .mtitle{font-size:11px;color:#5d7392;letter-spacing:2px;
+    margin:4px 4px 8px}
+
+  .save-section{margin-top:14px;padding-top:12px;
+    border-top:1px dashed #1b2a3d}
+  .save-btns{display:flex;gap:8px;margin-top:8px}
+  .save-btns button{flex:1;padding:10px;border-radius:10px;
+    border:1px solid #1d2c3e;background:#0e1826;color:#8ba3c7;
+    font-size:12px;font-weight:700;cursor:pointer;
+    -webkit-appearance:none;appearance:none}
+  .save-btns button:active{transform:scale(.96)}
+  .save-btns button.accent{border-color:#38e1ff;background:#0e2f3f;color:#7defff}
+  .save-btns button.warn{border-color:#7a4a1a;background:#1a130a;color:#ffb76b}
+
+  .toast{position:fixed;left:50%;top:16%;transform:translate(-50%,-10px);
+    background:rgba(11,19,31,.97);border:1px solid #2a3d55;border-radius:14px;
+    padding:13px 22px;text-align:center;font-size:13px;color:#9fb6d0;
+    line-height:1.7;opacity:0;transition:opacity .35s,transform .35s;
+    pointer-events:none;z-index:100;box-shadow:0 10px 44px rgba(0,0,0,.7)}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .toast b{color:#ffc46b;font-size:14px;display:block;margin-bottom:3px}
+  .toast span{color:#ffc46b;font-weight:800}
+  .toast.warn{border-color:#7a4a1a;
+    background:linear-gradient(180deg,rgba(42,28,12,.97),rgba(20,13,5,.97))}
+  .toast.warn b{color:#ffb76b}
+  .toast.ok{border-color:#1d5a4a;
+    background:linear-gradient(180deg,rgba(12,42,34,.97),rgba(5,20,16,.97))}
+  .toast.ok b{color:#7defff}
+
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.72);
+    display:flex;align-items:center;justify-content:center;
+    z-index:200;padding:16px}
+  .modal-box{background:#0e1724;border:1px solid #1d3348;border-radius:14px;
+    padding:18px;width:100%;max-width:420px}
+  .modal-box h3{margin:0 0 12px;font-size:16px;color:#7defff}
+  .modal-box textarea{width:100%;height:130px;background:#0a1018;
+    border:1px solid #1e2f45;border-radius:10px;color:#cfe3ff;
+    font-size:12px;font-family:ui-monospace,Menlo,monospace;
+    padding:10px;resize:none;outline:none}
+  .modal-box textarea:focus{border-color:#38e1ff}
+  .modal-btns{display:flex;gap:8px;margin-top:12px}
+  .modal-btns button{flex:1;padding:10px;border-radius:10px;
+    border:1px solid #1d2c3e;background:#0e1826;color:#8ba3c7;
+    font-size:13px;font-weight:700;cursor:pointer;
+    -webkit-appearance:none;appearance:none}
+  .modal-btns button.go{border-color:#38e1ff;background:#0e2f3f;color:#7defff}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="topbar">
+    <div class="power">
+      <span class="label">电力</span>
+      <span class="value" id="powerVal">0</span>
+    </div>
+    <div class="rate" id="rateVal">+0 / 秒</div>
+    <div class="batt">⚡<b id="battVal">0</b></div>
+    <button id="resetBtn">重置</button>
+  </div>
+
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div id="hint">点击城市产生灯泡 · 灯泡飞入建筑点亮它 ✦</div>
+  </div>
+
+  <div id="tabs">
+    <button class="tab on" data-tab="build">建筑</button>
+    <button class="tab" data-tab="meta">电池升级</button>
+  </div>
+
+  <div id="shop"></div>
+  <div id="metaShop" class="hidden"></div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* ============================================================
+   常量
+   ============================================================ */
+const W = 1000, H = 620;
+const cityX = 24;
+const cityW = W - cityX * 2;
+const groundY = H - 56;
+const cityH = groundY - 130;
+
+const COST_G = 1.15;
+const SAVE_KEY = 'citylights_v2';
+const SAVE_KEY_V1 = 'citylights_v1';
+const START_POWER = 20;
+
+const BUILDINGS = [
+  { name:'街角路灯', baseCost:15,      baseIncome:0.25,   bulbReq:3,     hue:42,  tall:0.16, roof:'lamp'    },
+  { name:'小屋',     baseCost:160,     baseIncome:3,      bulbReq:8,     hue:205, tall:0.26, roof:'flat'    },
+  { name:'公寓',     baseCost:1800,    baseIncome:38,     bulbReq:20,    hue:265, tall:0.36, roof:'step'    },
+  { name:'商铺',     baseCost:20000,   baseIncome:450,    bulbReq:50,    hue:38,  tall:0.44, roof:'flat'    },
+  { name:'写字楼',   baseCost:230000,  baseIncome:5600,   bulbReq:120,   hue:185, tall:0.54, roof:'antenna' },
+  { name:'酒店',     baseCost:2.8e6,   baseIncome:72000,  bulbReq:300,   hue:300, tall:0.62, roof:'step'    },
+  { name:'观景塔',   baseCost:3.5e7,   baseIncome:9.5e5,  bulbReq:750,   hue:320, tall:0.70, roof:'spire'   },
+  { name:'摩天楼',   baseCost:4.5e8,   baseIncome:1.3e7,  bulbReq:1800,  hue:210, tall:0.78, roof:'antenna' },
+  { name:'电视塔',   baseCost:6e9,     baseIncome:1.8e8,  bulbReq:4500,  hue:190, tall:0.85, roof:'spire'   },
+  { name:'空中花园', baseCost:8.5e10,  baseIncome:2.5e9,  bulbReq:11000, hue:140, tall:0.91, roof:'step'    },
+  { name:'太空塔',   baseCost:1.2e12,  baseIncome:3.6e10, bulbReq:28000, hue:160, tall:0.96, roof:'spire'   },
+  { name:'轨道站',   baseCost:1.8e13,  baseIncome:5.2e11, bulbReq:70000, hue:280, tall:1.00, roof:'ring'    },
+];
+const N = BUILDINGS.length;
+
+/* ============================================================
+   存储引擎：localStorage → cookie → sessionStorage → window.name → 内存
+   ============================================================ */
+let storageType = 'memory';
+let storage = null;
+
+function cookieGet(key){
+  try{
+    const re = new RegExp('(?:^|; )' + key.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + '=([^;]*)');
+    const m = document.cookie.match(re);
+    return m ? decodeURIComponent(m[1]) : null;
+  }catch(e){ return null; }
+}
+function cookieSet(key, val){
+  try{
+    document.cookie = key + '=' + encodeURIComponent(val) +
+      '; path=/; max-age=' + (365*24*3600) + '; SameSite=Lax';
+    return true;
+  }catch(e){ return false; }
+}
+function cookieRemove(key){
+  try{ document.cookie = key + '=; max-age=0; path=/'; }catch(e){}
+}
+function cookieAvailable(){
+  try{
+    const k = '__cl_ck__';
+    document.cookie = k + '=1; path=/';
+    const ok = document.cookie.indexOf(k + '=1') !== -1;
+    document.cookie = k + '=; max-age=0; path=/';
+    return ok;
+  }catch(e){ return false; }
+}
+
+(function initStorage(){
+  /* 1. localStorage */
+  try{
+    const k = '__cl_ls__';
+    localStorage.setItem(k, '1');
+    if(localStorage.getItem(k) === '1'){
+      localStorage.removeItem(k);
+      storageType = 'localStorage';
+      storage = {
+        get: key => { try{ return localStorage.getItem(key); }catch(e){ return null; } },
+        set: (key, val) => { try{ localStorage.setItem(key, val); return true; }catch(e){ return false; } },
+        remove: key => { try{ localStorage.removeItem(key); }catch(e){} },
+      };
+      return;
+    }
+  }catch(e){}
+
+  /* 2. cookie */
+  if(cookieAvailable()){
+    storageType = 'cookie';
+    storage = { get: cookieGet, set: cookieSet, remove: cookieRemove };
+    return;
+  }
+
+  /* 3. sessionStorage */
+  try{
+    const k = '__cl_ss__';
+    sessionStorage.setItem(k, '1');
+    if(sessionStorage.getItem(k) === '1'){
+      sessionStorage.removeItem(k);
+      storageType = 'sessionStorage';
+      storage = {
+        get: key => { try{ return sessionStorage.getItem(key); }catch(e){ return null; } },
+        set: (key, val) => { try{ sessionStorage.setItem(key, val); return true; }catch(e){ return false; } },
+        remove: key => { try{ sessionStorage.removeItem(key); }catch(e){} },
+      };
+      return;
+    }
+  }catch(e){}
+
+  /* 4. window.name */
+  try{
+    const orig = window.name || '';
+    const test = JSON.stringify({__cl_test__:1});
+    window.name = test;
+    if(window.name === test){
+      window.name = orig;
+      storageType = 'window.name';
+      storage = {
+        get: key => {
+          try{
+            const d = JSON.parse(window.name || '{}');
+            return d[key] !== undefined ? d[key] : null;
+          }catch(e){ return null; }
+        },
+        set: (key, val) => {
+          try{
+            let d = {};
+            try{ d = JSON.parse(window.name || '{}'); }catch(e){}
+            d[key] = val;
+            window.name = JSON.stringify(d);
+            return true;
+          }catch(e){ return false; }
+        },
+        remove: key => {
+          try{
+            let d = {};
+            try{ d = JSON.parse(window.name || '{}'); }catch(e){}
+            delete d[key];
+            window.name = JSON.stringify(d);
+          }catch(e){}
+        },
+      };
+      return;
+    }
+  }catch(e){}
+
+  /* 5. 内存兜底 */
+  const mem = {};
+  storageType = 'memory';
+  storage = {
+    get: key => (mem[key] !== undefined ? mem[key] : null),
+    set: (key, val) => { mem[key] = val; return true; },
+    remove: key => { delete mem[key]; },
+  };
+})();
+
+/* ============================================================
+   存档编码 / 解码
+   ============================================================ */
+function encodeSave(data){
+  try{
+    const json = JSON.stringify(data);
+    return btoa(unescape(encodeURIComponent(json)));
+  }catch(e){ return null; }
+}
+function decodeSave(str){
+  try{
+    const json = decodeURIComponent(escape(atob(str)));
+    return JSON.parse(json);
+  }catch(e){ return null; }
+}
+
+/* ============================================================
+   URL hash 自动同步
+   ============================================================ */
+function saveToHash(code){
+  try{
+    if(code && code.length < 4000){
+      history.replaceState(null, '', '#save=' + encodeURIComponent(code));
+    }
+  }catch(e){}
+}
+function readHashSave(){
+  try{
+    const m = location.hash.match(/[#&]save=([^&]+)/);
+    if(m) return decodeURIComponent(m[1]);
+  }catch(e){}
+  return null;
+}
+
+/* ============================================================
+   音效
+   ============================================================ */
+let actx = null;
+function initAudio(){
+  if(!actx){
+    try{ actx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){}
+  }
+  if(actx && actx.state === 'suspended') actx.resume();
+}
+function tone(f1, f2, dur, type, vol){
+  if(!actx) return;
+  const t = actx.currentTime;
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(f1, t);
+  if(f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(actx.destination);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+const sfx = {
+  click(){ tone(420, 560, 0.05, 'sine', 0.03); },
+  arrive(){ tone(680, 900, 0.07, 'sine', 0.035); },
+  high(){ tone(880, 1320, 0.12, 'sine', 0.055);
+          setTimeout(()=> tone(1320, 1760, 0.15, 'sine', 0.045), 70); },
+  buy(){ tone(520, 780, 0.12, 'triangle', 0.055);
+         setTimeout(()=> tone(780, 1050, 0.14, 'triangle', 0.04), 70); },
+  reset(){ tone(300, 120, 0.35, 'sawtooth', 0.05); },
+  upgrade(){ tone(660, 880, 0.12, 'square', 0.045); },
+};
+
+/* ============================================================
+   工具
+   ============================================================ */
+const clamp = (v,a,b) => v<a?a:v>b?b:v;
+const rand  = (a,b) => a + Math.random()*(b-a);
+
+function hash(n){
+  const x = Math.sin(n) * 43758.5453123;
+  return x - Math.floor(x);
+}
+
+function fmt(n){
+  if(!isFinite(n)) return '∞';
+  if(n < 0) return '-' + fmt(-n);
+  if(n < 10)   return (Math.round(n*10)/10).toString();
+  if(n < 1000) return Math.floor(n).toString();
+  const units = ['','K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc','Ud','Dd'];
+  let i = 0;
+  while(n >= 1000 && i < units.length-1){ n /= 1000; i++; }
+  const s = n < 10 ? n.toFixed(2) : n < 100 ? n.toFixed(1) : n.toFixed(0);
+  return s + units[i];
+}
+
+/* ============================================================
+   状态
+   ============================================================ */
+let state = {
+  power: 0,
+  totalPower: 0,
+  levels: new Array(N).fill(0),
+  charges: new Array(N).fill(0),
+  clicks: 0,
+  bulbsSent: 0,
+};
+
+let meta = {
+  batteries: 0,
+  income: 0,
+  power: 0,
+  speed: 0,
+  high: 0,
+  auto: 0,
+  resets: 0,
+};
+
+const META_UPGRADES = [
+  { id:'income', name:'全局收益', desc:'所有建筑产出 ×2',
+    max: 12,
+    cost: lv => 2 + lv * 3,
+    val:  lv => '×' + Math.pow(2, lv).toFixed(0),
+  },
+  { id:'power', name:'灯泡功率', desc:'每个灯泡充能 +0.5',
+    max: 12,
+    cost: lv => 1 + lv,
+    val:  lv => (1 + lv * 0.5).toFixed(1),
+  },
+  { id:'speed', name:'灯泡速度', desc:'灯泡飞行速度 +25%',
+    max: 10,
+    cost: lv => 1 + lv,
+    val:  lv => (100 + lv * 25) + '%',
+  },
+  { id:'high', name:'高功率概率', desc:'高功率灯泡概率 +0.5%（上限 10%）',
+    max: 20,
+    cost: lv => 1,
+    val:  lv => (lv * 0.5).toFixed(1) + '%',
+  },
+  { id:'auto', name:'自动灯泡', desc:'每秒自动产出 0.5 个灯泡',
+    max: 16,
+    cost: lv => 3 + lv * 2,
+    val:  lv => (lv * 0.5).toFixed(1) + '/秒',
+  },
+];
+
+function globalMul(){ return Math.pow(2, meta.income); }
+function bulbPower(){ return 1 + meta.power * 0.5; }
+function bulbSpeed(){ return 260 * (1 + meta.speed * 0.25); }
+function highChance(){ return meta.high * 0.005; }
+function autoRate(){ return meta.auto * 0.5; }
+
+function costOf(i, L){
+  return Math.ceil(BUILDINGS[i].baseCost * Math.pow(COST_G, L));
+}
+function incomeOf(i, L){
+  if(L <= 0) return 0;
+  const chargeBonus = 1 + Math.min(state.charges[i], 400) * 0.005;
+  return BUILDINGS[i].baseIncome * L * globalMul() * chargeBonus;
+}
+function totalIncome(){
+  let s = 0;
+  for(let i = 0; i < N; i++) s += incomeOf(i, state.levels[i]);
+  return s;
+}
+function clickPower(){
+  return Math.max(2, totalIncome() * 0.1 + 2);
+}
+
+/* ============================================================
+   存档逻辑
+   ============================================================ */
+let currentSaveCode = '';
+
+function resetNewGame(){
+  state.power = START_POWER;
+  state.totalPower = START_POWER;
+  state.levels = new Array(N).fill(0);
+  state.charges = new Array(N).fill(0);
+  state.clicks = 0;
+  state.bulbsSent = 0;
+}
+
+function calcBatteries(){
+  if(state.totalPower < 1000) return 0;
+  return Math.floor(Math.pow(state.totalPower / 1000, 0.4));
+}
+
+function buildSaveData(){
+  return {
+    v: 2,
+    state: {
+      power: state.power,
+      totalPower: state.totalPower,
+      levels: state.levels,
+      charges: state.charges,
+      clicks: state.clicks,
+      bulbsSent: state.bulbsSent,
+    },
+    meta: meta,
+    t: Date.now(),
+  };
+}
+
+function save(){
+  const data = buildSaveData();
+  const code = encodeSave(data);
+  if(!code) return;
+  currentSaveCode = code;
+  storage.set(SAVE_KEY, code);
+  saveToHash(code);
+}
+
+function applySave(data, silentOffline){
+  if(!data || !data.v) return false;
+
+  let s, m;
+  if(data.v === 2){
+    s = data.state || {};
+    m = data.meta || {};
+  } else if(data.v === 1){
+    s = data.state || {};
+    m = {};
+  } else {
+    return false;
+  }
+
+  state.power      = typeof s.power === 'number' ? s.power : 0;
+  state.totalPower = typeof s.totalPower === 'number' ? s.totalPower : 0;
+  state.clicks     = typeof s.clicks === 'number' ? s.clicks : 0;
+  state.bulbsSent  = typeof s.bulbsSent === 'number' ? s.bulbsSent : 0;
+
+  state.levels = new Array(N).fill(0);
+  state.charges = new Array(N).fill(0);
+
+  if(Array.isArray(s.levels)){
+    for(let i = 0; i < N && i < s.levels.length; i++){
+      state.levels[i] = Math.max(0, Math.floor(s.levels[i] || 0));
+    }
+  }
+  if(Array.isArray(s.charges)){
+    for(let i = 0; i < N && i < s.charges.length; i++){
+      state.charges[i] = Math.max(0, Number(s.charges[i]) || 0);
+    }
+  }
+
+  meta.batteries = typeof m.batteries === 'number' ? m.batteries : 0;
+  meta.income    = typeof m.income === 'number' ? m.income : 0;
+  meta.power     = typeof m.power === 'number' ? m.power : 0;
+  meta.speed     = typeof m.speed === 'number' ? m.speed : 0;
+  meta.high      = typeof m.high === 'number' ? m.high : 0;
+  meta.auto      = typeof m.auto === 'number' ? m.auto : 0;
+  meta.resets    = typeof m.resets === 'number' ? m.resets : 0;
+
+  const t = typeof data.t === 'number' ? data.t : Date.now();
+  const elapsed = (Date.now() - t) / 1000;
+  if(elapsed > 60){
+    const gain = totalIncome() * Math.min(elapsed, 8 * 3600) * 0.45;
+    if(gain > 0.5){
+      state.power += gain;
+      state.totalPower += gain;
+      if(!silentOffline) showOffline(gain, elapsed);
+    }
+  }
+
+  return true;
+}
+
+function migrateV1(raw){
+  try{
+    const d = JSON.parse(raw);
+    if(!d || d.v !== 1) return false;
+
+    const s = d.state || {};
+    const fake = {
+      v: 2,
+      state: {
+        power: s.power || 0,
+        totalPower: s.totalPower || 0,
+        levels: s.levels || [],
+        charges: [],
+        clicks: s.clicks || 0,
+        bulbsSent: 0,
+      },
+      meta: {
+        batteries: Math.floor(Math.pow(Math.max(1, (s.totalPower || 0) / 1000), 0.4)),
+        income: 0, power: 0, speed: 0, high: 0, auto: 0, resets: 0,
+      },
+      t: d.t || Date.now(),
+    };
+    const ok = applySave(fake, true);
+    if(ok) save();
+    return ok;
+  }catch(e){
+    return false;
+  }
+}
+
+/* ============================================================
+   Toast
+   ============================================================ */
+function toast(html, cls, dur){
+  const el = document.createElement('div');
+  el.className = 'toast' + (cls ? ' ' + cls : '');
+  el.innerHTML = html;
+  document.body.appendChild(el);
+  requestAnimationFrame(()=> el.classList.add('show'));
+  setTimeout(()=>{
+    el.classList.remove('show');
+    setTimeout(()=> el.remove(), 400);
+  }, dur || 3200);
+}
+
+function showOffline(gain, seconds){
+  const hh = Math.floor(seconds / 3600);
+  const mm = Math.floor((seconds % 3600) / 60);
+  const t = hh > 0 ? `${hh} 小时 ${mm} 分钟` : `${mm} 分钟`;
+  toast(`<b>欢迎回来</b>离线 ${t}<br>收集到 <span>+${fmt(gain)}</span> 电力`, null, 3400);
+}
+
+function showStorageWarning(){
+  if(storageType === 'localStorage') return;
+
+  let msg;
+  if(storageType === 'cookie'){
+    msg = '当前使用 Cookie 保存，刷新和关闭页面都能保留。';
+  } else if(storageType === 'sessionStorage'){
+    msg = '当前仅 sessionStorage 可用，关闭标签页会丢进度。可到「电池升级」页复制存档码。';
+  } else if(storageType === 'window.name'){
+    msg = '当前仅 window.name 可用，刷新可保留，关闭页面会丢。可到「电池升级」页复制存档码手动保存。';
+  } else {
+    msg = '当前环境无法自动保存。请到「电池升级」页复制存档码手动保存，或点「独立打开」在新标签页游玩。';
+  }
+
+  toast(`<b>存档提示</b>${msg}<br>存储方式：${storageType}`, 'warn', 5600);
+}
+
+/* ============================================================
+   画布
+   ============================================================ */
+const canvas  = document.getElementById('cv');
+const ctx     = canvas.getContext('2d');
+const stageEl = document.getElementById('stage');
+
+function resize(){
+  const r = stageEl.getBoundingClientRect();
+  if(r.width <= 0 || r.height <= 0) return;
+
+  const scale = Math.min(r.width / W, r.height / H);
+  const cw = Math.max(1, Math.floor(W * scale));
+  const ch = Math.max(1, Math.floor(H * scale));
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  canvas.style.width  = cw + 'px';
+  canvas.style.height = ch + 'px';
+  canvas.width  = Math.floor(cw * dpr);
+  canvas.height = Math.floor(ch * dpr);
+
+  ctx.setTransform(dpr * (cw / W), 0, 0, dpr * (ch / H), 0, 0);
+}
+
+window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', ()=> setTimeout(resize, 120));
+if(window.ResizeObserver) new ResizeObserver(()=> resize()).observe(stageEl);
+
+/* ============================================================
+   粒子
+   ============================================================ */
+const floaters = [];
+const rings    = [];
+const sparks   = [];
+const pulses   = new Array(N).fill(0);
+
+function addFloater(x, y, text, color){
+  floaters.push({ x, y, vy: -74, text, life: 0.95, maxLife: 0.95,
+                  color: color || '#ffd79a' });
+}
+function addRing(x, y, color){
+  rings.push({ x, y, r: 5, maxR: 58, life: 0.55, maxLife: 0.55,
+               color: color || 'rgba(255,196,107,' });
+}
+function addSparks(x, y, n, color){
+  const c = color || '#ffd79a';
+  for(let i = 0; i < n; i++){
+    const a = Math.random() * Math.PI * 2;
+    const sp = rand(40, 170);
+    const life = rand(0.35, 0.75);
+    sparks.push({
+      x, y,
+      vx: Math.cos(a) * sp,
+      vy: Math.sin(a) * sp - 45,
+      life, maxLife: life,
+      size: rand(1.4, 3.4),
+      color: c,
+    });
+  }
+}
+
+/* ============================================================
+   灯泡
+   ============================================================ */
+const bulbs = [];
+const MAX_BULBS = 220;
+
+function buildingX(i){
+  return cityX + (cityW / N) * (i + 0.5);
+}
+function buildingTopY(i){
+  const B = BUILDINGS[i];
+  const L = state.levels[i];
+  const maxH = cityH * B.tall;
+  const h = L > 0 ? maxH * (0.4 + 0.6 * L / (L + 5)) : 24;
+  return groundY - h;
+}
+function autoTarget(){
+  for(let i = 0; i < N; i++){
+    if(state.charges[i] < BUILDINGS[i].bulbReq) return i;
+  }
+  return N - 1;
+}
+
+function spawnBulb(targetIdx){
+  if(bulbs.length >= MAX_BULBS) return;
+
+  const isHigh = Math.random() < highChance();
+  const tx = buildingX(targetIdx);
+  const ty = buildingTopY(targetIdx);
+  const speed = bulbSpeed();
+
+  bulbs.push({
+    x0: W * (0.12 + Math.random() * 0.76),
+    y0: H + 18,
+    tx, ty,
+    target: targetIdx,
+    t: 0,
+    dur: clamp(900 / speed, 0.25, 2.2),
+    isHigh,
+    hue: BUILDINGS[targetIdx].hue,
+    phase: Math.random() * Math.PI * 2,
+  });
+
+  state.bulbsSent++;
+}
+
+function bulbArrive(b){
+  const i = b.target;
+  const val = bulbPower() * (b.isHigh ? 3 : 1);
+  const maxCharge = BUILDINGS[i].bulbReq + 400;
+  state.charges[i] = Math.min(maxCharge, state.charges[i] + val);
+
+  const tx = b.tx;
+  const ty = b.ty;
+
+  if(b.isHigh){
+    addFloater(tx, ty - 12, '★ +' + val.toFixed(1), '#ffd79a');
+    addRing(tx, ty, 'hsla(42, 100%, 68%,');
+    addSparks(tx, ty, 14, '#ffd79a');
+    pulses[i] = 1;
+    sfx.high();
+  } else {
+    addFloater(tx, ty - 10, '+' + val.toFixed(1), '#7defff');
+    addSparks(tx, ty, 5, '#7defff');
+    sfx.arrive();
+  }
+}
+
+/* ============================================================
+   点击
+   ============================================================ */
+function onCanvasClick(x, y){
+  initAudio();
+
+  let target = -1;
+  const slotW = cityW / N;
+  const idx = Math.floor((x - cityX) / slotW);
+  if(idx >= 0 && idx < N) target = idx;
+  if(target < 0) target = autoTarget();
+
+  spawnBulb(target);
+
+  const gain = clickPower();
+  state.power += gain;
+  state.totalPower += gain;
+  state.clicks++;
+
+  addFloater(x, y - 8, '+' + fmt(gain), '#ffd79a');
+  addRing(x, y);
+  addSparks(x, y, 4);
+  sfx.click();
+
+  updateUI();
+  save();
+}
+
+canvas.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  const r = canvas.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width  * W;
+  const y = (e.clientY - r.top)  / r.height * H;
+  onCanvasClick(x, y);
+});
+
+/* ============================================================
+   商店 UI
+   ============================================================ */
+const shopEl = document.getElementById('shop');
+const shopRows = [];
+
+function buildShop(){
+  for(let i = 0; i < N; i++){
+    const B = BUILDINGS[i];
+
+    const row = document.createElement('div');
+    row.className = 'item';
+
+    const sw = document.createElement('div');
+    sw.className = 'swatch';
+    sw.style.background = `hsl(${B.hue}, 80%, 58%)`;
+    sw.style.color = `hsl(${B.hue}, 80%, 58%)`;
+
+    const metaDiv = document.createElement('div');
+    metaDiv.className = 'meta';
+
+    const nameEl = document.createElement('div');
+    nameEl.className = 'name';
+    nameEl.innerHTML = `${B.name}<span class="lv">Lv.0</span>`;
+
+    const incEl = document.createElement('div');
+    incEl.className = 'inc';
+    incEl.textContent = '未解锁';
+
+    const barWrap = document.createElement('div');
+    barWrap.className = 'bar-wrap';
+    const bar = document.createElement('div');
+    bar.className = 'bar';
+    barWrap.appendChild(bar);
+
+    metaDiv.appendChild(nameEl);
+    metaDiv.appendChild(incEl);
+    metaDiv.appendChild(barWrap);
+
+    const btn = document.createElement('button');
+    btn.className = 'buy';
+    btn.textContent = fmt(costOf(i, 0));
+    btn.onclick = ()=> buy(i);
+
+    row.appendChild(sw);
+    row.appendChild(metaDiv);
+    row.appendChild(btn);
+    shopEl.appendChild(row);
+
+    shopRows.push({
+      btn,
+      lv: nameEl.querySelector('.lv'),
+      inc: incEl,
+      bar,
+    });
+  }
+}
+
+function buy(i){
+  const L = state.levels[i];
+  const charge = state.charges[i];
+  const req = BUILDINGS[i].bulbReq;
+
+  if(charge < req) return;
+
+  const c = costOf(i, L);
+  if(state.power < c) return;
+
+  initAudio();
+  state.power -= c;
+  state.levels[i]++;
+
+  pulses[i] = 1;
+  const cx = buildingX(i);
+  const ty = buildingTopY(i);
+  addRing(cx, ty);
+  addSparks(cx, ty, 12);
+  addFloater(cx, ty - 14, L === 0 ? '点亮!' : 'Lv.' + state.levels[i]);
+  sfx.buy();
+
+  updateUI();
+  save();
+}
+
+/* ============================================================
+   电池升级 UI + 存档管理
+   ============================================================ */
+const metaShopEl = document.getElementById('metaShop');
+const metaRows = [];
+
+function buildMetaShop(){
+  metaShopEl.innerHTML = '';
+  metaRows.length = 0;
+
+  const title = document.createElement('div');
+  title.className = 'mtitle';
+  title.textContent = '电池可购买永久升级 · 重置城市获得电池';
+  metaShopEl.appendChild(title);
+
+  for(const u of META_UPGRADES){
+    const row = document.createElement('div');
+    row.className = 'item';
+
+    const metaDiv = document.createElement('div');
+    metaDiv.className = 'meta';
+
+    const nameEl = document.createElement('div');
+    nameEl.className = 'name';
+    nameEl.innerHTML = `${u.name}<span class="lv">Lv.0</span>`;
+
+    const descEl = document.createElement('div');
+    descEl.className = 'inc';
+    descEl.textContent = u.desc;
+
+    metaDiv.appendChild(nameEl);
+    metaDiv.appendChild(descEl);
+
+    const btn = document.createElement('button');
+    btn.className = 'buy';
+    btn.textContent = '⚡ ' + u.cost(0);
+    btn.onclick = ()=> buyMeta(u);
+
+    row.appendChild(metaDiv);
+    row.appendChild(btn);
+    metaShopEl.appendChild(row);
+
+    metaRows.push({
+      def: u,
+      btn,
+      lv: nameEl.querySelector('.lv'),
+      desc: descEl,
+    });
+  }
+
+  /* 存档管理区块 */
+  const section = document.createElement('div');
+  section.className = 'save-section';
+
+  const stitle = document.createElement('div');
+  stitle.className = 'mtitle';
+  stitle.innerHTML = `存档管理 · 当前存储：<span id="storageTypeTxt">${storageType}</span>`;
+  section.appendChild(stitle);
+
+  const btns = document.createElement('div');
+  btns.className = 'save-btns';
+
+  const copyBtn = document.createElement('button');
+  copyBtn.textContent = '复制存档码';
+  copyBtn.onclick = copySaveCode;
+  btns.appendChild(copyBtn);
+
+  const importBtn = document.createElement('button');
+  importBtn.className = 'accent';
+  importBtn.textContent = '导入存档码';
+  importBtn.onclick = showImportModal;
+  btns.appendChild(importBtn);
+
+  section.appendChild(btns);
+
+  if(window.self !== window.top){
+    const btns2 = document.createElement('div');
+    btns2.className = 'save-btns';
+    btns2.style.marginTop = '8px';
+
+    const openBtn = document.createElement('button');
+    openBtn.className = 'warn';
+    openBtn.textContent = '在新标签页独立打开';
+    openBtn.onclick = ()=>{
+      try{ window.open(location.href, '_blank'); }catch(e){}
+    };
+    btns2.appendChild(openBtn);
+    section.appendChild(btns2);
+  }
+
+  metaShopEl.appendChild(section);
+}
+
+function buyMeta(u){
+  const lv = meta[u.id];
+  if(lv >= u.max) return;
+
+  const c = u.cost(lv);
+  if(meta.batteries < c) return;
+
+  initAudio();
+  meta.batteries -= c;
+  meta[u.id]++;
+
+  sfx.upgrade();
+  updateUI();
+  save();
+}
+
+/* ============================================================
+   复制 / 导入存档码
+   ============================================================ */
+async function copySaveCode(){
+  if(!currentSaveCode) save();
+  const code = currentSaveCode;
+  if(!code){ toast('<b>复制失败</b>存档为空', 'warn'); return; }
+
+  try{
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      await navigator.clipboard.writeText(code);
+      toast('<b>已复制</b>存档码已复制到剪贴板', 'ok', 2400);
+      return;
+    }
+  }catch(e){}
+
+  try{
+    const ta = document.createElement('textarea');
+    ta.value = code;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    if(ok){ toast('<b>已复制</b>存档码已复制到剪贴板', 'ok', 2400); return; }
+  }catch(e){}
+
+  showCodeModal(code);
+}
+
+function showCodeModal(code){
+  const modal = document.createElement('div');
+  modal.className = 'modal';
+  modal.innerHTML = `
+    <div class="modal-box">
+      <h3>手动复制存档码</h3>
+      <textarea id="codeShow" readonly></textarea>
+      <div class="modal-btns">
+        <button class="go" id="codeClose">关闭</button>
+      </div>
+    </div>`;
+  document.body.appendChild(modal);
+
+  const ta = modal.querySelector('#codeShow');
+  ta.value = code;
+  setTimeout(()=>{ ta.focus(); ta.select(); }, 60);
+
+  modal.querySelector('#codeClose').onclick = ()=> modal.remove();
+}
+
+function showImportModal(){
+  const modal = document.createElement('div');
+  modal.className = 'modal';
+  modal.innerHTML = `
+    <div class="modal-box">
+      <h3>导入存档码</h3>
+      <textarea id="codeInput" placeholder="粘贴存档码..."></textarea>
+      <div class="modal-btns">
+        <button id="codeCancel">取消</button>
+        <button class="go" id="codeOk">导入</button>
+      </div>
+    </div>`;
+  document.body.appendChild(modal);
+
+  const ta = modal.querySelector('#codeInput');
+  setTimeout(()=> ta.focus(), 80);
+
+  modal.querySelector('#codeCancel').onclick = ()=> modal.remove();
+  modal.querySelector('#codeOk').onclick = ()=>{
+    const code = ta.value.trim();
+    if(!code){ toast('<b>导入失败</b>存档码为空', 'warn'); return; }
+
+    const data = decodeSave(code);
+    if(!data || !data.v){
+      toast('<b>导入失败</b>存档码格式不正确', 'warn');
+      return;
+    }
+
+    const ok = applySave(data, true);
+    if(!ok){
+      toast('<b>导入失败</b>无法解析该存档', 'warn');
+      return;
+    }
+
+    save();
+    updateUI();
+    modal.remove();
+    toast('<b>导入成功</b>进度已恢复', 'ok', 2400);
+  };
+}
+
+/* ============================================================
+   标签
+   ============================================================ */
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.onclick = ()=>{
+    document.querySelectorAll('.tab').forEach(t=> t.classList.remove('on'));
+    tab.classList.add('on');
+    if(tab.dataset.tab === 'build'){
+      shopEl.classList.remove('hidden');
+      metaShopEl.classList.add('hidden');
+    } else {
+      shopEl.classList.add('hidden');
+      metaShopEl.classList.remove('hidden');
+    }
+  };
+});
+
+/* ============================================================
+   重置按钮
+   ============================================================ */
+document.getElementById('resetBtn').onclick = ()=>{
+  const b = calcBatteries();
+  if(b <= 0){
+    toast('<b>暂无可重置</b>需要累计 1000 电力以上', null, 2000);
+    return;
+  }
+
+  const ok = confirm(`重置城市将清空所有建筑，获得 ${b} 个电池。\n永久升级和电池会保留，确定吗？`);
+  if(!ok) return;
+
+  initAudio();
+  sfx.reset();
+  resetCityKeepMeta();
+};
+
+function resetCityKeepMeta(){
+  const b = calcBatteries();
+  meta.batteries += b;
+  meta.resets++;
+
+  state.power = START_POWER;
+  state.totalPower = START_POWER;
+  state.levels = new Array(N).fill(0);
+  state.charges = new Array(N).fill(0);
+  state.clicks = 0;
+  state.bulbsSent = 0;
+
+  bulbs.length = 0;
+  for(let i = 0; i < N; i++) pulses[i] = 0;
+
+  save();
+  updateUI();
+
+  toast(`<b>城市已重置</b>获得 <span>${b}</span> 个电池<br>永久升级已保留`, null, 2800);
+}
+
+/* ============================================================
+   UI
+   ============================================================ */
+const powerVal = document.getElementById('powerVal');
+const rateVal  = document.getElementById('rateVal');
+const battVal  = document.getElementById('battVal');
+const resetBtn = document.getElementById('resetBtn');
+
+let uiTimer = 0;
+
+function updateUI(){
+  powerVal.textContent = fmt(state.power);
+  rateVal.textContent  = '+' + fmt(totalIncome()) + ' / 秒';
+  battVal.textContent  = meta.batteries;
+
+  const b = calcBatteries();
+  resetBtn.disabled = b <= 0;
+  resetBtn.textContent = b > 0 ? `重置 +${b}⚡` : '重置';
+
+  for(let i = 0; i < N; i++){
+    const r = shopRows[i];
+    const L = state.levels[i];
+    const charge = state.charges[i];
+    const req = BUILDINGS[i].bulbReq;
+    const cost = costOf(i, L);
+    const unlocked = L > 0;
+    const charged = charge >= req;
+    const canBuy = charged && state.power >= cost;
+
+    r.lv.textContent = 'Lv.' + L;
+    r.inc.textContent = unlocked
+      ? '+' + fmt(incomeOf(i, L)) + ' / 秒'
+      : '灯泡 ' + fmt(charge) + ' / ' + fmt(req);
+
+    const pct = unlocked ? 100 : Math.min(100, charge / req * 100);
+    r.bar.style.width = pct + '%';
+    r.bar.style.background = unlocked
+      ? `hsl(${BUILDINGS[i].hue}, 80%, 58%)`
+      : '#38e1ff';
+
+    r.btn.textContent = unlocked ? fmt(cost) : (charged ? '解锁 ' + fmt(cost) : '需灯泡');
+    r.btn.classList.toggle('can', canBuy);
+  }
+
+  for(const r of metaRows){
+    const u = r.def;
+    const lv = meta[u.id];
+    const maxed = lv >= u.max;
+    const c = u.cost(lv);
+    const can = !maxed && meta.batteries >= c;
+
+    r.lv.textContent = 'Lv.' + lv + '/' + u.max;
+    r.desc.textContent = u.desc + ' · 当前 ' + u.val(lv);
+
+    if(maxed){
+      r.btn.textContent = '已满';
+      r.btn.classList.remove('can');
+    } else {
+      r.btn.textContent = '⚡ ' + c;
+      r.btn.classList.toggle('can', can);
+    }
+  }
+
+  const st = document.getElementById('storageTypeTxt');
+  if(st) st.textContent = storageType;
+}
+
+/* ============================================================
+   环境渲染
+   ============================================================ */
+function skyBrightness(){
+  if(state.totalPower < 10) return 0;
+  const logP = Math.log10(state.totalPower);
+  return clamp((logP - 1) / 8, 0, 1);
+}
+function auroraStrength(){
+  if(state.totalPower < 800) return 0;
+  const logP = Math.log10(state.totalPower);
+  return clamp((logP - 2.9) / 7, 0, 1);
+}
+
+const stars = [];
+for(let i = 0; i < 190; i++){
+  stars.push({
+    x: Math.random() * W,
+    y: Math.random() * H * 0.78,
+    r: Math.random() * 1.5 + 0.3,
+    a: Math.random() * 0.5 + 0.22,
+    ph: Math.random() * Math.PI * 2,
+    sp: 0.4 + Math.random() * 1.3,
+  });
+}
+
+function drawSky(){
+  const b = skyBrightness();
+  const g = ctx.createLinearGradient(0, 0, 0, groundY);
+  g.addColorStop(0,    `hsl(222, 42%, ${5 + b * 7}%)`);
+  g.addColorStop(0.42, `hsl(220, 44%, ${9 + b * 9}%)`);
+  g.addColorStop(0.78, `hsl(217, 46%, ${13 + b * 11}%)`);
+  g.addColorStop(1,    `hsl(214, 48%, ${18 + b * 11}%)`);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, groundY + 2);
+}
+
+function drawStars(t){
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const dim = 1 - skyBrightness() * 0.45;
+  for(const s of stars){
+    const a = s.a * dim * (0.55 + 0.45 * Math.sin(t * 0.001 * s.sp + s.ph));
+    ctx.globalAlpha = a;
+    ctx.fillStyle = '#cfe4ff';
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawAurora(t){
+  const s = auroraStrength();
+  if(s <= 0) return;
+
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const hues = [165, 200, 280];
+
+  for(let band = 0; band < 3; band++){
+    const hue = hues[band];
+    const yCenter = H * (0.09 + band * 0.075);
+    const alpha = s * (0.10 + 0.055 * Math.sin(t * 0.0007 + band * 2.1));
+
+    const g = ctx.createLinearGradient(0, yCenter - 70, 0, yCenter + 95);
+    g.addColorStop(0,   `hsla(${hue}, 92%, 72%, 0)`);
+    g.addColorStop(0.45,`hsla(${hue}, 92%, 72%, ${alpha})`);
+    g.addColorStop(1,   `hsla(${hue}, 92%, 52%, 0)`);
+
+    ctx.fillStyle = g;
+    ctx.beginPath();
+
+    for(let x = 0; x <= W; x += 16){
+      const y = yCenter
+              + Math.sin(x * 0.0042 + t * 0.0006 + band * 1.7) * 34
+              + Math.sin(x * 0.0091 + band * 3.3) * 16;
+      if(x === 0) ctx.moveTo(x, y - 56);
+      else ctx.lineTo(x, y - 56);
+    }
+    for(let x = W; x >= 0; x -= 16){
+      const y = yCenter
+              + Math.sin(x * 0.0042 + t * 0.0006 + band * 1.7) * 34
+              + Math.sin(x * 0.0091 + band * 3.3) * 16;
+      ctx.lineTo(x, y + 78);
+    }
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawMoon(t){
+  const mx = W * 0.84, my = H * 0.135, mr = 34;
+  const dim = 1 - skyBrightness() * 0.35;
+
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const g = ctx.createRadialGradient(mx, my, mr * 0.6, mx, my, mr * 4);
+  g.addColorStop(0, `rgba(180, 214, 255, ${0.20 * dim})`);
+  g.addColorStop(1, 'rgba(180, 214, 255, 0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(mx, my, mr * 4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  const mg = ctx.createRadialGradient(mx - mr*0.35, my - mr*0.35, mr*0.1, mx, my, mr);
+  mg.addColorStop(0, '#f2f8ff');
+  mg.addColorStop(1, '#b9cfe8');
+  ctx.fillStyle = mg;
+  ctx.beginPath();
+  ctx.arc(mx, my, mr, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = 'rgba(150, 178, 206, 0.32)';
+  const craters = [[-12,-9,7],[10,5,10],[-5,13,6],[15,-13,5]];
+  for(const [cx, cy, cr] of craters){
+    ctx.beginPath();
+    ctx.arc(mx + cx, my + cy, cr, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+const meteors = [];
+let meteorTimer = 6;
+
+function updateMeteors(dt){
+  meteorTimer -= dt;
+  if(meteorTimer <= 0){
+    meteorTimer = 10 + Math.random() * 18;
+    meteors.push({
+      x: W * (0.35 + Math.random() * 0.65),
+      y: -12,
+      vx: -(170 + Math.random() * 130),
+      vy: (130 + Math.random() * 90),
+      life: 1.5,
+      maxLife: 1.5,
+    });
+  }
+  for(let i = meteors.length - 1; i >= 0; i--){
+    const m = meteors[i];
+    m.life -= dt;
+    if(m.life <= 0){ meteors.splice(i, 1); continue; }
+    m.x += m.vx * dt;
+    m.y += m.vy * dt;
+  }
+}
+
+function drawMeteors(){
+  if(!meteors.length) return;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for(const m of meteors){
+    const a = clamp(m.life / m.maxLife, 0, 1);
+    const g = ctx.createLinearGradient(
+      m.x, m.y, m.x - m.vx * 0.14, m.y - m.vy * 0.14
+    );
+    g.addColorStop(0, `rgba(205, 232, 255, ${a * 0.85})`);
+    g.addColorStop(1, 'rgba(205, 232, 255, 0)');
+    ctx.strokeStyle = g;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(m.x, m.y);
+    ctx.lineTo(m.x - m.vx * 0.14, m.y - m.vy * 0.14);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawFarCity(){
+  let x = -24, i = 0;
+  while(x < W + 40){
+    const bw = 24 + hash(i * 3.7) * 42;
+    const bh = 44 + hash(i * 8.3) * 140;
+    ctx.fillStyle = 'rgba(11, 18, 30, 0.88)';
+    ctx.fillRect(x, groundY - bh, bw, bh);
+
+    const wn = Math.floor(bh / 26);
+    for(let k = 0; k < wn; k++){
+      if(hash(i * 17.3 + k * 5.9) < 0.16){
+        ctx.fillStyle = 'rgba(140, 175, 215, 0.22)';
+        ctx.fillRect(x + bw * 0.28, groundY - bh + 12 + k * 24, bw * 0.44, 7);
+      }
+    }
+
+    x += bw + 5 + hash(i * 12.1) * 14;
+    i++;
+  }
+}
+
+function drawGround(){
+  const g = ctx.createLinearGradient(0, groundY, 0, H);
+  g.addColorStop(0, '#0c1220');
+  g.addColorStop(1, '#050810');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, groundY, W, H - groundY);
+
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const lg = ctx.createLinearGradient(0, groundY - 46, 0, groundY + 14);
+  lg.addColorStop(0,   'rgba(255, 190, 105, 0)');
+  lg.addColorStop(0.72,'rgba(255, 190, 105, 0.055)');
+  lg.addColorStop(1,   'rgba(255, 190, 105, 0)');
+  ctx.fillStyle = lg;
+  ctx.fillRect(0, groundY - 46, W, 60);
+  ctx.restore();
+
+  ctx.strokeStyle = 'rgba(70, 110, 150, 0.09)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for(let x = 0; x <= W; x += 40){
+    ctx.moveTo(x, groundY);
+    ctx.lineTo(x - 30, H);
+  }
+  ctx.stroke();
+}
+
+/* ============================================================
+   建筑
+   ============================================================ */
+function drawWindows(x0, y0, bw, h, idx, L, hue, t){
+  const pad = 8;
+  const cols = Math.max(2, Math.floor((bw - pad * 2) / 15));
+  const cellW = (bw - pad * 2) / cols;
+  const rows = Math.max(1, Math.floor((h - 18) / 20));
+  const winW = cellW * 0.55;
+  const winH = 9;
+
+  const litP = Math.min(0.92, 0.16 + L * 0.05);
+
+  for(let r = 0; r < rows; r++){
+    for(let c = 0; c < cols; c++){
+      const wx = x0 + pad + c * cellW + (cellW - winW) / 2;
+      const wy = y0 + 11 + r * 20;
+      if(wy + winH > groundY - 8) continue;
+
+      const seed = hash(idx * 31.7 + r * 13.3 + c * 7.1);
+      const lit = seed < litP;
+
+      if(lit){
+        const flick = 0.72 + 0.28 * Math.sin(t * 0.0013 + seed * 45);
+        const a = 0.55 + 0.45 * flick;
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = `hsla(${hue}, 100%, 62%, ${a * 0.14})`;
+        ctx.fillRect(wx - 4, wy - 4, winW + 8, winH + 8);
+        ctx.restore();
+
+        ctx.fillStyle = `hsla(${hue}, 95%, ${58 + 18 * flick}%, ${a})`;
+        ctx.fillRect(wx, wy, winW, winH);
+      } else {
+        ctx.fillStyle = 'rgba(10, 17, 28, 0.8)';
+        ctx.fillRect(wx, wy, winW, winH);
+      }
+    }
+  }
+}
+
+function drawRoof(x0, y0, bw, B, L, hue){
+  const cx = x0 + bw / 2;
+
+  if(B.roof === 'spire'){
+    const sh = 20 + Math.min(L, 18) * 1.4;
+    ctx.beginPath();
+    ctx.moveTo(cx, y0 - sh);
+    ctx.lineTo(cx - 5, y0);
+    ctx.lineTo(cx + 5, y0);
+    ctx.closePath();
+    ctx.fillStyle = `hsl(${hue}, 35%, 24%)`;
+    ctx.fill();
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.beginPath();
+    ctx.arc(cx, y0 - sh, 2.8, 0, Math.PI * 2);
+    ctx.fillStyle = `hsla(${hue}, 100%, 74%, 0.95)`;
+    ctx.shadowColor = `hsla(${hue}, 100%, 66%, 1)`;
+    ctx.shadowBlur = 16;
+    ctx.fill();
+    ctx.restore();
+  }
+  else if(B.roof === 'antenna'){
+    ctx.fillStyle = `hsl(${hue}, 30%, 20%)`;
+    ctx.fillRect(cx - 1.3, y0 - 22, 2.6, 22);
+    ctx.fillRect(cx - 5.5, y0 - 15, 11, 2);
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.beginPath();
+    ctx.arc(cx, y0 - 24, 2.2, 0, Math.PI * 2);
+    ctx.fillStyle = `hsla(${hue}, 100%, 72%, 0.95)`;
+    ctx.shadowColor = `hsla(${hue}, 100%, 66%, 1)`;
+    ctx.shadowBlur = 14;
+    ctx.fill();
+    ctx.restore();
+  }
+  else if(B.roof === 'step'){
+    const sw = bw * 0.52, sh = 13;
+    ctx.fillStyle = `hsl(${hue}, 30%, 18%)`;
+    ctx.fillRect(cx - sw / 2, y0 - sh, sw, sh);
+  }
+  else if(B.roof === 'ring'){
+    ctx.strokeStyle = `hsl(${hue}, 45%, 42%)`;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(cx, y0 - 12, bw * 0.42, 7, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.strokeStyle = `hsla(${hue}, 100%, 72%, 0.55)`;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.ellipse(cx, y0 - 12, bw * 0.42, 7, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+  else if(B.roof === 'lamp'){
+    ctx.fillStyle = `hsl(${hue}, 30%, 22%)`;
+    ctx.fillRect(cx - 1.5, y0 - 16, 3, 16);
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.beginPath();
+    ctx.arc(cx, y0 - 18, 4, 0, Math.PI * 2);
+    ctx.fillStyle = `hsla(${hue}, 100%, 72%, 0.95)`;
+    ctx.shadowColor = `hsla(${hue}, 100%, 66%, 1)`;
+    ctx.shadowBlur = 16;
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawBuilding(idx, t){
+  const B = BUILDINGS[idx];
+  const slotW = cityW / N;
+  const cx = buildingX(idx);
+  const bw = slotW * 0.6;
+  const x0 = cx - bw / 2;
+  const L = state.levels[idx];
+  const charge = state.charges[idx];
+  const req = B.bulbReq;
+  const hue = B.hue;
+
+  const dx = bw * 0.34;
+  const dy = -bw * 0.24;
+
+  if(L <= 0){
+    const bh = 20;
+
+    ctx.fillStyle = 'rgba(20, 30, 46, 0.9)';
+    ctx.fillRect(x0, groundY - bh, bw, bh);
+
+    ctx.strokeStyle = 'rgba(80, 115, 155, 0.3)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x0 + 0.5, groundY - bh + 0.5, bw - 1, bh - 1);
+
+    ctx.beginPath();
+    ctx.moveTo(x0, groundY - bh);
+    ctx.lineTo(x0 + dx, groundY - bh + dy);
+    ctx.lineTo(x0 + bw + dx, groundY - bh + dy);
+    ctx.lineTo(x0 + bw, groundY - bh);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(30, 44, 64, 0.9)';
+    ctx.fill();
+
+    const p = clamp(charge / req, 0, 1);
+    const rad = Math.min(bw * 0.32, 26);
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.beginPath();
+    ctx.arc(cx, groundY - bh - 8, rad, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p);
+    ctx.strokeStyle = `hsla(${hue}, 100%, 68%, 0.85)`;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.beginPath();
+    ctx.arc(cx, groundY - bh - 8, rad, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(80, 115, 155, 0.25)';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.fillStyle = `hsla(${hue}, 90%, 72%, 0.8)`;
+    ctx.font = '600 11px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(fmt(charge) + '/' + fmt(req), cx, groundY - bh - 8);
+
+    return;
+  }
+
+  const maxH = cityH * B.tall;
+  const h = maxH * (0.4 + 0.6 * L / (L + 5));
+  const y0 = groundY - h;
+
+  if(pulses[idx] > 0){
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = pulses[idx] * 0.3;
+    ctx.fillStyle = `hsl(${hue}, 95%, 62%)`;
+    ctx.fillRect(x0 - 8, y0 - 8, bw + dx + 16, h + 16);
+    ctx.restore();
+  }
+
+  ctx.save();
+  ctx.globalAlpha = 0.35;
+  ctx.fillStyle = '#000';
+  ctx.beginPath();
+  ctx.ellipse(cx + dx * 0.4, groundY + 3, bw * 0.55, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  const g = ctx.createLinearGradient(x0, y0, x0, groundY);
+  g.addColorStop(0,   `hsl(${hue}, 32%, 24%)`);
+  g.addColorStop(0.62,`hsl(${hue}, 30%, 15%)`);
+  g.addColorStop(1,   `hsl(${hue}, 28%, 9%)`);
+  ctx.fillStyle = g;
+  ctx.fillRect(x0, y0, bw, h);
+
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.lineTo(x0 + dx, y0 + dy);
+  ctx.lineTo(x0 + bw + dx, y0 + dy);
+  ctx.lineTo(x0 + bw, y0);
+  ctx.closePath();
+  ctx.fillStyle = `hsl(${hue}, 34%, 30%)`;
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(x0 + bw, y0);
+  ctx.lineTo(x0 + bw + dx, y0 + dy);
+  ctx.lineTo(x0 + bw + dx, groundY + dy);
+  ctx.lineTo(x0 + bw, groundY);
+  ctx.closePath();
+  ctx.fillStyle = `hsl(${hue}, 28%, 11%)`;
+  ctx.fill();
+
+  ctx.strokeStyle = `hsla(${hue}, 65%, 58%, 0.28)`;
+  ctx.lineWidth = 1.1;
+  ctx.strokeRect(x0 + 0.5, y0 + 0.5, bw - 1, h - 1);
+
+  ctx.fillStyle = `hsla(${hue}, 82%, 66%, 0.42)`;
+  ctx.fillRect(x0, y0, bw, 1.8);
+
+  drawWindows(x0, y0, bw, h, idx, L, hue, t);
+  drawRoof(x0, y0, bw, B, L, hue);
+
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const bg = ctx.createRadialGradient(cx, groundY, 2, cx, groundY, bw * 1.2);
+  bg.addColorStop(0, `hsla(${hue}, 92%, 60%, 0.14)`);
+  bg.addColorStop(1, `hsla(${hue}, 92%, 60%, 0)`);
+  ctx.fillStyle = bg;
+  ctx.fillRect(cx - bw * 1.2, groundY - 30, bw * 2.4, 60);
+  ctx.restore();
+}
+
+/* ============================================================
+   灯泡渲染
+   ============================================================ */
+function drawBulbs(t){
+  for(const b of bulbs){
+    const p = clamp(b.t / b.dur, 0, 1);
+    const mt = 1 - p;
+
+    const x = mt * b.x0 + p * b.tx;
+    const y = mt * b.y0 + p * b.ty - Math.sin(p * Math.PI) * 110;
+
+    const tp = Math.max(0, p - 0.08);
+    const tx2 = (1 - tp) * b.x0 + tp * b.tx;
+    const ty2 = (1 - tp) * b.y0 + tp * b.ty - Math.sin(tp * Math.PI) * 110;
+
+    const hue = b.hue;
+    const baseR = b.isHigh ? 6 : 4;
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+
+    ctx.strokeStyle = `hsla(${hue}, 100%, 72%, ${b.isHigh ? 0.5 : 0.28})`;
+    ctx.lineWidth = b.isHigh ? 3 : 2;
+    ctx.beginPath();
+    ctx.moveTo(tx2, ty2);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+
+    const g = ctx.createRadialGradient(x, y, baseR * 0.3, x, y, baseR * 2.6);
+    g.addColorStop(0, `hsla(${hue}, 100%, 80%, ${b.isHigh ? 0.85 : 0.6})`);
+    g.addColorStop(1, `hsla(${hue}, 100%, 60%, 0)`);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, baseR * 2.6, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = `hsla(${hue}, 100%, ${b.isHigh ? 90 : 82}%, 0.95)`;
+    ctx.beginPath();
+    ctx.arc(x, y, baseR, 0, Math.PI * 2);
+    ctx.fill();
+
+    if(b.isHigh){
+      ctx.strokeStyle = `hsla(42, 100%, 82%, 0.9)`;
+      ctx.lineWidth = 1.4;
+      for(let k = 0; k < 4; k++){
+        const a = t * 0.004 + k * Math.PI / 2 + b.phase;
+        ctx.beginPath();
+        ctx.moveTo(x + Math.cos(a) * baseR * 1.6, y + Math.sin(a) * baseR * 1.6);
+        ctx.lineTo(x + Math.cos(a) * baseR * 3.2, y + Math.sin(a) * baseR * 3.2);
+        ctx.stroke();
+      }
+    }
+
+    ctx.restore();
+  }
+}
+
+/* ============================================================
+   粒子渲染
+   ============================================================ */
+function drawRings(){
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for(const r of rings){
+    const a = clamp(r.life / r.maxLife, 0, 1);
+    ctx.strokeStyle = `${r.color} ${a * 0.55})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawSparks(){
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for(const s of sparks){
+    const a = clamp(s.life / s.maxLife, 0, 1);
+    ctx.globalAlpha = a;
+    ctx.fillStyle = s.color;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.size * a, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawFloaters(){
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = 'bold 17px system-ui, sans-serif';
+  for(const f of floaters){
+    const a = clamp(f.life / f.maxLife, 0, 1);
+    ctx.globalAlpha = a;
+    ctx.fillStyle = f.color;
+    ctx.shadowColor = f.color;
+    ctx.shadowBlur = 12;
+    ctx.fillText(f.text, f.x, f.y);
+  }
+  ctx.restore();
+}
+
+/* ============================================================
+   主渲染
+   ============================================================ */
+function render(t){
+  drawSky();
+  drawStars(t);
+  drawAurora(t);
+  drawMoon(t);
+  drawMeteors();
+  drawFarCity();
+  drawGround();
+
+  for(let i = 0; i < N; i++) drawBuilding(i, t);
+
+  drawBulbs(t);
+  drawRings();
+  drawSparks();
+  drawFloaters();
+}
+
+/* ============================================================
+   主循环
+   ============================================================ */
+let lastT = performance.now();
+let saveTimer = 0;
+let autoTimer = 0;
+
+function loop(t){
+  const dt = Math.min((t - lastT) / 1000, 0.1);
+  lastT = t;
+
+  const inc = totalIncome() * dt;
+  if(inc > 0){
+    state.power += inc;
+    state.totalPower += inc;
+  }
+
+  const ar = autoRate();
+  if(ar > 0){
+    autoTimer += dt;
+    const interval = 1 / ar;
+    while(autoTimer >= interval){
+      autoTimer -= interval;
+      spawnBulb(autoTarget());
+    }
+  }
+
+  for(let i = bulbs.length - 1; i >= 0; i--){
+    const b = bulbs[i];
+    b.t += dt;
+    if(b.t >= b.dur){
+      bulbArrive(b);
+      bulbs.splice(i, 1);
+    }
+  }
+
+  for(let i = 0; i < N; i++){
+    if(pulses[i] > 0) pulses[i] = Math.max(0, pulses[i] - dt * 3);
+  }
+
+  for(let i = floaters.length - 1; i >= 0; i--){
+    const f = floaters[i];
+    f.life -= dt;
+    if(f.life <= 0){ floaters.splice(i, 1); continue; }
+    f.y += f.vy * dt;
+    f.vy *= 0.94;
+  }
+  for(let i = rings.length - 1; i >= 0; i--){
+    const r = rings[i];
+    r.life -= dt;
+    if(r.life <= 0){ rings.splice(i, 1); continue; }
+    const p = 1 - r.life / r.maxLife;
+    r.r = 5 + r.maxR * p;
+  }
+  for(let i = sparks.length - 1; i >= 0; i--){
+    const s = sparks[i];
+    s.life -= dt;
+    if(s.life <= 0){ sparks.splice(i, 1); continue; }
+    s.x += s.vx * dt;
+    s.y += s.vy * dt;
+    s.vy += 220 * dt;
+    s.vx *= 0.96;
+  }
+
+  updateMeteors(dt);
+
+  render(t);
+
+  uiTimer += dt;
+  if(uiTimer >= 0.1){
+    uiTimer = 0;
+    updateUI();
+  }
+
+  saveTimer += dt;
+  if(saveTimer >= 5){
+    saveTimer = 0;
+    save();
+  }
+
+  requestAnimationFrame(loop);
+}
+
+/* ============================================================
+   页面隐藏 / 显示
+   ============================================================ */
+let hiddenAt = 0;
+
+document.addEventListener('visibilitychange', ()=>{
+  if(document.hidden){
+    hiddenAt = Date.now();
+    save();
+  } else {
+    if(hiddenAt){
+      const el = (Date.now() - hiddenAt) / 1000;
+      if(el > 2 && el < 3600){
+        const gain = totalIncome() * el * 0.45;
+        if(gain > 0.5){
+          state.power += gain;
+          state.totalPower += gain;
+          showOffline(gain, el);
+        }
+      }
+      hiddenAt = 0;
+    }
+    lastT = performance.now();
+  }
+});
+
+window.addEventListener('beforeunload', ()=> save());
+window.addEventListener('pagehide', ()=> save());
+
+/* ============================================================
+   启动
+   ============================================================ */
+resize();
+buildShop();
+buildMetaShop();
+
+/* 加载：先比 hash 与 storage 的时间戳，取更新的 */
+let bestData = null;
+let bestT = 0;
+
+const hashCode = readHashSave();
+if(hashCode){
+  const d = decodeSave(hashCode);
+  if(d && d.v && (d.t || 0) >= bestT){
+    bestData = d;
+    bestT = d.t || 0;
+  }
+}
+
+const rawSave = storage.get(SAVE_KEY);
+if(rawSave){
+  const d = decodeSave(rawSave);
+  if(d && d.v && (d.t || 0) >= bestT){
+    bestData = d;
+    bestT = d.t || 0;
+  }
+}
+
+let loaded = false;
+if(bestData){
+  loaded = applySave(bestData, false);
+}
+
+/* 兼容 v1 */
+if(!loaded){
+  const rawV1 = storage.get(SAVE_KEY_V1);
+  if(rawV1){
+    loaded = migrateV1(rawV1);
+  }
+}
+
+if(!loaded){
+  resetNewGame();
+}
+
+/* 立即保存一次，保证 hash 和 storage 同步 */
+save();
+updateUI();
+requestAnimationFrame(loop);
+
+/* 存储状态提示 */
+setTimeout(()=> showStorageWarning(), 1400);
+
+})();
+</script>
+</body>
+</html>
